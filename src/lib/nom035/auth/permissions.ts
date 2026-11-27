@@ -62,9 +62,13 @@ export const AAL2_ALWAYS_PERMISSIONS = new Set<AppPermission>([
 /**
  * B4.21: ver resultados (individual/answers/clinical) NO exige AAL2.
  * Siguen siendo sensibles (`can_view_sensitive_cases`).
- * Quejas y operaciones críticas sí exigen AAL2.
+ * El administrador puede consultar reportes anónimos en AAL1; los RPC filtran los identificados.
+ * Las operaciones críticas, contacto y otros roles conservan AAL2.
  */
-export function permissionRequiresAal2(permission: AppPermission): boolean {
+export function permissionRequiresAal2(permission: AppPermission, role?: AdminRole): boolean {
+  if (role === "admin" && (permission === "complaints.list" || permission === "complaints.detail")) {
+    return false;
+  }
   if (
     permission === "results.individual.read" ||
     permission === "results.answers.read" ||

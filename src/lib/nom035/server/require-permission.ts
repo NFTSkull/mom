@@ -23,7 +23,7 @@ export async function requirePermission(
     return { ok: false, code: "forbidden" };
   }
 
-  if (permissionRequiresAal2(permission) && ctx.aal !== "aal2") {
+  if (permissionRequiresAal2(permission, ctx.role) && ctx.aal !== "aal2") {
     return { ok: false, code: "aal2_required" };
   }
 

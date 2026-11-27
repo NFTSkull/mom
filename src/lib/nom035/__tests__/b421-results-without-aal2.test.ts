@@ -16,7 +16,17 @@ describe("B4.21 results without AAL2", () => {
     }
   });
 
-  it("quejas y users.manage siguen exigiendo AAL2", () => {
+  it("solo admin puede consultar quejas anónimas sin AAL2; siguen siendo sensibles", () => {
+    for (const p of ["complaints.list", "complaints.detail"] as const) {
+      expect(permissionRequiresAal2(p, "admin")).toBe(false);
+      expect(permissionRequiresAal2(p, "psicologo")).toBe(true);
+      expect(permissionIsSensitive(p)).toBe(true);
+    }
+    expect(permissionRequiresAal2("complaints.contact.read", "admin")).toBe(true);
+    expect(permissionRequiresAal2("complaints.manage", "admin")).toBe(true);
+  });
+
+  it("quejas por defecto y users.manage siguen exigiendo AAL2", () => {
     expect(permissionRequiresAal2("complaints.detail")).toBe(true);
     expect(permissionRequiresAal2("users.manage")).toBe(true);
     expect(permissionRequiresAal2("evidence.download")).toBe(true);
