@@ -53,8 +53,8 @@ function NavIcon({ id }: { id: string }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0"><path d={paths[id] ?? paths.home} /></svg>;
 }
 
-export function AdminNav({ nombre, role, permissions }: {
-  nombre: string; role: AdminRole; permissions: AppPermission[];
+export function AdminNav({ nombre, role, permissions, showClinical = false }: {
+  nombre: string; role: AdminRole; permissions: AppPermission[]; showClinical?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -62,7 +62,7 @@ export function AdminNav({ nombre, role, permissions }: {
   const [open, setOpen] = useState<string | null>(null);
   const allowed = new Set(permissions);
   const canSee = (item: NavItem) => !item.permission || allowed.has(item.permission);
-  const groups = NAV_GROUPS.filter(group => group.id !== "clinical" || role === "admin" || role === "psicologo").map(group => ({ ...group, items: group.items.filter(canSee) }))
+  const groups = NAV_GROUPS.filter(group => group.id !== "clinical" || showClinical).map(group => ({ ...group, items: group.items.filter(canSee) }))
     .filter(group => group.items.length > 0);
   const isActive = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"));
   const current = [HOME, ...groups.flatMap(group => group.items)].filter(canSee).find(item => isActive(item.href));
