@@ -16,13 +16,13 @@ from unnest(array[
   'action_plans','evidence_items','confidential_complaints',
   'policy_documents','audit_log',
   'evaluation_drafts','evaluation_sessions','public_rate_limits',
-  'role_permissions','worker_accounts','assignment_questionnaires'
+  'role_permissions','worker_accounts','assignment_questionnaires','clinical_anamnesis'
 ]) as t;
 
 select is(
   (select count(*)::int from information_schema.tables
     where table_schema='public' and table_type='BASE TABLE'),
-  18, 'public tiene exactamente 18 tablas base');
+  19, 'public tiene exactamente 19 tablas base');
 
 -- --- Columnas clave ----------------------------------------------------------
 select has_column('public','company_settings','singleton_lock','company_settings.singleton_lock');
