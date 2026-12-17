@@ -25,6 +25,9 @@ const NAV_GROUPS: NavGroup[] = [
     { href: "/admin/cuestionario-anonimo", label: "Canal anónimo", permission: "complaints.list" },
     { href: "/admin/quejas", label: "Quejas", permission: "complaints.list" },
   ] },
+  { id: "clinical", label: "Cuestionarios", items: [
+    { href: "/admin/cuestionarios", label: "Ficha de anamnesis" },
+  ] },
   { id: "settings", label: "Administración", items: [
     { href: "/admin/configuracion", label: "Configuración", permission: "company.read" },
     { href: "/admin/usuarios", label: "Usuarios", permission: "users.read" },
@@ -43,6 +46,7 @@ function NavIcon({ id }: { id: string }) {
     evaluation: "M8 3h8v4H8z M8 5H5v16h14V5h-3 M8 12h8 M8 16h5",
     compliance: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4",
     channel: "M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.5-4A8.5 8.5 0 1 1 21 11.5z M8 11h8 M8 14h5",
+    clinical: "M8 3h8v4H8z M8 5H5v16h14V5h-3 M8 12h8 M8 16h5",
     settings: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2",
     logout: "M10 4H4v16h6 M14 8l4 4-4 4 M8 12h10",
   };
@@ -58,7 +62,7 @@ export function AdminNav({ nombre, role, permissions }: {
   const [open, setOpen] = useState<string | null>(null);
   const allowed = new Set(permissions);
   const canSee = (item: NavItem) => !item.permission || allowed.has(item.permission);
-  const groups = NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(canSee) }))
+  const groups = NAV_GROUPS.filter(group => group.id !== "clinical" || role === "admin" || role === "psicologo").map(group => ({ ...group, items: group.items.filter(canSee) }))
     .filter(group => group.items.length > 0);
   const isActive = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"));
   const current = [HOME, ...groups.flatMap(group => group.items)].filter(canSee).find(item => isActive(item.href));
