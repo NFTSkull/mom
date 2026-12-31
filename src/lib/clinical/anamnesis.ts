@@ -265,9 +265,9 @@ const shape = Object.fromEntries(SECTIONS.flatMap(s=>s.fields).map(f=>{
   const checked=validator.refine(v=>{
     if (!v) return !f.required;
     if (f.type==="choice") return Boolean(f.options?.includes(v));
-    if (f.type==="email") return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v);
-    if (f.type==="number") return /^\\d{1,3}$/.test(v) && Number(v)>=18 && Number(v)<=125;
-    if (f.type==="date") { const d=new Date(v+"T00:00:00Z"); if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v)return false; const today=new Date(); const limit=new Date(Date.UTC(today.getUTCFullYear()-18,today.getUTCMonth(),today.getUTCDate())); return d<=limit; }
+    if (f.type==="email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    if (f.type==="number") return /^\d{1,3}$/.test(v) && Number(v)>=18 && Number(v)<=125;
+    if (f.type==="date") { const d=new Date(v+"T00:00:00Z"); if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v)return false; const today=new Date(); const limit=new Date(Date.UTC(today.getUTCFullYear()-18,today.getUTCMonth(),today.getUTCDate())); return d<=limit; }
     return true;
   });
   return [f.id, f.required ? checked : checked.optional()];
