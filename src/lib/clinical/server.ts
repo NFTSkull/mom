@@ -20,22 +20,16 @@ export function clinicalPublicAccess() {
   const config = clinicalConfig();
   return config ? { config, db: createSupabaseAdminClient() } : null;
 }
-/** Preview only: no invitation API or clinical data access is granted here.
- * The existing sole active administrator verified as Estrella may inspect the
- * empty UI even before the clinical capture configuration is installed.
+/** Preview authorization uses the same explicitly configured account ID as clinical access.
+ * It never grants permission to create invitations or read clinical records.
  */
-export async function clinicalPreviewVisible(ctx: AdminAuthContext) {
-  if (clinicalConfig() || !ctx.active || ctx.mustChangePassword ||
-      ctx.role !== "admin" || !ctx.canViewSensitiveCases ||
-      ctx.nombre.trim().toLocaleLowerCase("es-MX") !== "estrella") return false;
-  try {
-    const { data, error } = await createSupabaseAdminClient()
-      .from("admin_profiles").select("id").eq("role", "admin").eq("active", true).limit(2);
-    return !error && data?.length === 1 && data[0].id === ctx.userId;
-  } catch { return false; }
+export function clinicalPreviewVisible(ctx: AdminAuthContext) {
+  if (clinicalConfig()) return false;
+  const ownerId = parseClinicalOwner(process.env.ANAMNESIS_CLINICIAN_IDS);
+  return Boolean(ownerId && isClinicalOwner(ctx, ownerId));
 }
 
-export async function clinicalMenuVisible(ctx: AdminAuthContext) {
+export function clinicalMenuVisible(ctx: AdminAuthContext) {
   const config = clinicalConfig();
   return config ? isClinicalOwner(ctx, config.ownerId) : clinicalPreviewVisible(ctx);
 }
