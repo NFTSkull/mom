@@ -308,6 +308,33 @@ export type Database = {
         }
         Relationships: []
       }
+      clinical_notice_versions: {
+        Row: {
+          contact_channel: string
+          created_at: string
+          id: string
+          owner_id: string
+          professional_address: string
+          responsible_name: string
+        }
+        Insert: {
+          contact_channel: string
+          created_at?: string
+          id?: string
+          owner_id: string
+          professional_address: string
+          responsible_name: string
+        }
+        Update: {
+          contact_channel?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          professional_address?: string
+          responsible_name?: string
+        }
+        Relationships: []
+      }
       company_settings: {
         Row: {
           actividad_principal: string | null
