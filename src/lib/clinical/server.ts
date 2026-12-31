@@ -20,9 +20,24 @@ export function clinicalPublicAccess() {
   const config = clinicalConfig();
   return config ? { config, db: createSupabaseAdminClient() } : null;
 }
-export function clinicalMenuVisible(ctx: AdminAuthContext) {
+/** Preview only: no invitation API or clinical data access is granted here.
+ * The existing sole active administrator verified as Estrella may inspect the
+ * empty UI even before the clinical capture configuration is installed.
+ */
+export async function clinicalPreviewVisible(ctx: AdminAuthContext) {
+  if (clinicalConfig() || !ctx.active || ctx.mustChangePassword ||
+      ctx.role !== "admin" || !ctx.canViewSensitiveCases ||
+      ctx.nombre.trim().toLocaleLowerCase("es-MX") !== "estrella") return false;
+  try {
+    const { data, error } = await createSupabaseAdminClient()
+      .from("admin_profiles").select("id").eq("role", "admin").eq("active", true).limit(2);
+    return !error && data?.length === 1 && data[0].id === ctx.userId;
+  } catch { return false; }
+}
+
+export async function clinicalMenuVisible(ctx: AdminAuthContext) {
   const config = clinicalConfig();
-  return Boolean(config && isClinicalOwner(ctx, config.ownerId));
+  return config ? isClinicalOwner(ctx, config.ownerId) : clinicalPreviewVisible(ctx);
 }
 export function tokenHash(token: string) { return createHash("sha256").update(token).digest("hex"); }
 export function newToken() { return randomBytes(32).toString("hex"); }
