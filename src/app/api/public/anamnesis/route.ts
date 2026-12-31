@@ -7,7 +7,7 @@ export async function POST(req: Request) {
   const id=newRequestId();
   if (!isAllowedOrigin(req)) return jsonError("forbidden_origin",id);
   try {
-    const access=clinicalPublicAccess();
+    const access=await clinicalPublicAccess();
     if (!access) return jsonError("not_found",id);
     const {config:cfg,db}=access;
     const rate=await consumeRateLimit({rawKey:deriveRateLimitKey(req),action:"clinical_anamnesis",limit:25,windowSeconds:600});

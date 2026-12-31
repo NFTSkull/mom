@@ -78,8 +78,8 @@ describe("B4.4 · seguridad estática admin", () => {
         expect(guard).toContain('import "server-only"');
         expect(guard).toContain("await requireAdminAuth()");
         expect(guard).toContain("await getFreshAuthenticatedUser()");
-        expect(guard).toContain("isClinicalOwner(c, config.ownerId)");
-        expect(guard).toContain("mayReadClinical(c, config.ownerId)");
+        expect(guard).toContain("isClinicalOwner(c, ownerId)");
+        expect(guard).toContain("mayReadClinical(c, ownerId)");
       } else {
         expect(content).toMatch(/requireAdminApiAuth|requireAdminAccess|admin-access-guard/);
       }

@@ -68,5 +68,18 @@ select is((select count(*)::int from updated),0,'One-use conditional update reje
 select throws_ok($$update public.clinical_anamnesis set revoked_at=now()
   where id='a0180000-0000-4000-8000-000000000002'$$,
   '23514',null,'Submitted record cannot be revoked');
+select has_table('public','clinical_notice_versions','Independent notice table exists');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class
+  where oid='public.clinical_notice_versions'::regclass),'Notice RLS enabled and forced');
+select ok(not has_table_privilege(r,'public.clinical_notice_versions',p),
+  r||' has no direct notice '||p)
+from unnest(array['anon','authenticated']) r
+cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p;
+select ok(has_table_privilege('service_role','public.clinical_notice_versions','SELECT')
+  and has_table_privilege('service_role','public.clinical_notice_versions','INSERT')
+  and not has_table_privilege('service_role','public.clinical_notice_versions','UPDATE')
+  and not has_table_privilege('service_role','public.clinical_notice_versions','DELETE'),
+  'Notice versions are append-only through backend grants');
+
 select * from finish();
 rollback;
