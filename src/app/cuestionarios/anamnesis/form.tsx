@@ -5,7 +5,21 @@ const API="/api/public/anamnesis";
 export default function AnamnesisForm(){
  const [token,setToken]=useState(""),[ready,setReady]=useState(false),[notice,setNotice]=useState({url:"",version:""}),[step,setStep]=useState(0),[answers,setAnswers]=useState<Record<string,string>>({}),[consent,setConsent]=useState(false),[disclaimer,setDisclaimer]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false),[folio,setFolio]=useState("");
  const sending=useRef(false);
- useEffect(()=>{let alive=true;const t=window.location.hash.slice(1);if(!TOKEN.test(t)){setError("Solicita un enlace individual a tu psicóloga.");return;}setToken(t);fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"check",token:t}),cache:"no-store",credentials:"omit"}).then(r=>r.json()).then(d=>{if(!alive)return;if(d.ok){setNotice({url:d.noticeUrl,version:d.noticeVersion});setReady(true);}else setError("Este enlace no está disponible. Solicita uno nuevo.");}).catch(()=>{if(alive)setError("No se pudo comprobar el enlace.");});return()=>{alive=false;};},[]);
+ useEffect(()=>{
+  const controller=new AbortController();
+  const t=window.location.hash.slice(1);
+  if(!TOKEN.test(t)){
+    queueMicrotask(()=>{if(!controller.signal.aborted)setError("Solicita un enlace individual a tu psicóloga.");});
+  }else{
+    fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"check",token:t}),cache:"no-store",credentials:"omit",signal:controller.signal})
+      .then(r=>r.json()).then(d=>{
+        if(controller.signal.aborted)return;
+        if(d.ok){setToken(t);setNotice({url:d.noticeUrl,version:d.noticeVersion});setReady(true);}
+        else setError("Este enlace no está disponible. Solicita uno nuevo.");
+      }).catch(()=>{if(!controller.signal.aborted)setError("No se pudo comprobar el enlace.");});
+  }
+  return()=>controller.abort();
+ },[]);
  const section=SECTIONS[step];const review=step===SECTIONS.length;
  function next(){setError("");if(section?.fields.some(f=>f.required&&!answers[f.id]?.trim())){setError("Completa los campos obligatorios de esta sección.");return;}setStep(s=>s+1);window.scrollTo({top:0,behavior:"smooth"});}
  async function submit(){if(sending.current)return;const p=answersSchema.safeParse(answers);if(!p.success){setError("Revisa las respuestas y confirma que tienes 18 años o más.");return;}if(!consent||!disclaimer){setError("Confirma el consentimiento y la lectura de la información.");return;}sending.current=true;setBusy(true);setError("");try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,answers:p.data,consent:true,disclaimer:true,noticeVersion:notice.version,website:""}),credentials:"omit",cache:"no-store"});const d=await r.json();if(!r.ok||!d.ok){setError("No se pudo enviar. El enlace puede haber vencido o ya haberse utilizado. Contacta a tu psicóloga antes de reenviar.");return;}setFolio(d.folio);setAnswers({});setToken("");window.history.replaceState(null,"",window.location.pathname);}catch{setError("No se pudo confirmar el envío. Contacta a tu psicóloga antes de repetirlo.");}finally{sending.current=false;setBusy(false);}}
