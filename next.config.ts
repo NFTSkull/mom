@@ -57,6 +57,9 @@ const APP_SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // ExcelJS uses Node streams; its patched unzipper includes an optional S3 adapter.
+  // Keep server-side report generation on native Node resolution rather than bundling optional adapters.
+  serverExternalPackages: ["exceljs"],
   outputFileTracingIncludes: {
     "/api/admin/nom035/reports/full": ["./src/lib/nom035/fonts/**/*"],
     "/api/admin/nom035/results/[id]/report": ["./src/lib/nom035/fonts/**/*"],
@@ -68,6 +71,8 @@ const nextConfig: NextConfig = {
       { source: "/api/public/evaluations/:path*", headers: PRIVACY_HEADERS },
       { source: "/queja-confidencial", headers: PRIVACY_HEADERS },
       { source: "/api/public/complaints", headers: PRIVACY_HEADERS },
+      { source: "/cuestionarios/:path*", headers: PRIVACY_HEADERS },
+      { source: "/api/public/anamnesis", headers: PRIVACY_HEADERS },
       { source: "/api/admin/:path*", headers: PRIVACY_HEADERS },
       { source: "/login", headers: PRIVACY_HEADERS },
       { source: "/admin/:path*", headers: PRIVACY_HEADERS },
