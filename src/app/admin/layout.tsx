@@ -31,7 +31,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div className="min-h-screen bg-slate-50">
       <AdminLocalBanner />
       {showChrome ? (
-        <AdminNav nombre={ctx.nombre} role={ctx.role} permissions={ctx.permissions} showClinical={clinicalMenuVisible(ctx)} />
+        <AdminNav nombre={ctx.nombre} role={ctx.role} permissions={ctx.permissions} showClinical={await clinicalMenuVisible(ctx)} />
       ) : null}
       <main className="mx-auto max-w-6xl px-4 py-6 text-slate-800">
         {showChrome ? <LegacyLocalDataNotice /> : null}
