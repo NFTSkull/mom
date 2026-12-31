@@ -6,19 +6,29 @@ export default function AnamnesisForm(){
  const [token,setToken]=useState(""),[ready,setReady]=useState(false),[notice,setNotice]=useState({url:"",version:""}),[step,setStep]=useState(0),[answers,setAnswers]=useState<Record<string,string>>({}),[consent,setConsent]=useState(false),[disclaimer,setDisclaimer]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false),[folio,setFolio]=useState("");
  const sending=useRef(false);
  useEffect(()=>{
-  const controller=new AbortController();
-  const t=window.location.hash.slice(1);
-  if(!TOKEN.test(t)){
-    queueMicrotask(()=>{if(!controller.signal.aborted)setError("Solicita un enlace individual a tu psicóloga.");});
-  }else{
-    fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"check",token:t}),cache:"no-store",credentials:"omit",signal:controller.signal})
-      .then(r=>r.json()).then(d=>{
-        if(controller.signal.aborted)return;
-        if(d.ok){setToken(t);setNotice({url:d.noticeUrl,version:d.noticeVersion});setReady(true);}
-        else setError("Este enlace no está disponible. Solicita uno nuevo.");
-      }).catch(()=>{if(!controller.signal.aborted)setError("No se pudo comprobar el enlace.");});
+  let controller: AbortController | null=null;
+  function checkInvitation(){
+    controller?.abort();
+    const current=new AbortController();
+    controller=current;
+    const t=window.location.hash.slice(1);
+    // Hash changes are external navigation: discard the prior form and validate the new invitation.
+    queueMicrotask(()=>{
+      if(current.signal.aborted)return;
+      setToken("");setReady(false);setNotice({url:"",version:""});setStep(0);
+      setAnswers({});setConsent(false);setDisclaimer(false);setError("");setFolio("");
+      if(!TOKEN.test(t)){setError("Solicita un enlace individual a tu psicóloga.");return;}
+      fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"check",token:t}),cache:"no-store",credentials:"omit",signal:current.signal})
+        .then(r=>r.json()).then(d=>{
+          if(current.signal.aborted)return;
+          if(d.ok){setToken(t);setNotice({url:d.noticeUrl,version:d.noticeVersion});setReady(true);}
+          else setError("Este enlace no está disponible. Solicita uno nuevo.");
+        }).catch(()=>{if(!current.signal.aborted)setError("No se pudo comprobar el enlace.");});
+    });
   }
-  return()=>controller.abort();
+  checkInvitation();
+  window.addEventListener("hashchange",checkInvitation);
+  return()=>{controller?.abort();window.removeEventListener("hashchange",checkInvitation);};
  },[]);
  const section=SECTIONS[step];const review=step===SECTIONS.length;
  function next(){setError("");if(section?.fields.some(f=>f.required&&!answers[f.id]?.trim())){setError("Completa los campos obligatorios de esta sección.");return;}setStep(s=>s+1);window.scrollTo({top:0,behavior:"smooth"});}
