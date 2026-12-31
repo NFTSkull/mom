@@ -70,7 +70,19 @@ describe("B4.4 · seguridad estática admin", () => {
       const content = readFileSync(file, "utf8");
       expect(content).not.toMatch(/@\/lib\/supabase\/client/);
       expect(content).not.toMatch(/createBrowserClient/);
-      expect(content).toMatch(/requireAdminApiAuth|requireAdminAccess|admin-access-guard/);
+      if (file === join(adminApiDir, "clinical/anamnesis/route.ts")) {
+        expect(content).toMatch(/import\s*\{[^}]*clinicalAccess[^}]*\}\s*from\s*["']@\/lib\/clinical\/server["']/);
+        expect(content.match(/await clinicalAccess\(\)/g)).toHaveLength(2);
+        expect(content).toContain('.eq("owner_id",a.owner)');
+        const guard = read("src/lib/clinical/server.ts");
+        expect(guard).toContain('import "server-only"');
+        expect(guard).toContain("await requireAdminAuth()");
+        expect(guard).toContain("await getFreshAuthenticatedUser()");
+        expect(guard).toContain("isClinicalOwner(c, config.ownerId)");
+        expect(guard).toContain("mayReadClinical(c, config.ownerId)");
+      } else {
+        expect(content).toMatch(/requireAdminApiAuth|requireAdminAccess|admin-access-guard/);
+      }
     }
   });
 

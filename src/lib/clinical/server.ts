@@ -15,6 +15,11 @@ export function clinicalConfig() {
     return { ownerId, ids: [ownerId], noticeUrl:notice.href, noticeVersion };
   } catch { return null; }
 }
+/** Server-only database access for invitation checks; callers must validate the token and owner. */
+export function clinicalPublicAccess() {
+  const config = clinicalConfig();
+  return config ? { config, db: createSupabaseAdminClient() } : null;
+}
 export function clinicalMenuVisible(ctx: AdminAuthContext) {
   const config = clinicalConfig();
   return Boolean(config && isClinicalOwner(ctx, config.ownerId));

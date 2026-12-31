@@ -356,7 +356,15 @@ describe("B4.29 distribución por nivel como fuente principal de interpretación
     expect(after015).toEqual([
       "016_admin_list_results_single_signature.sql",
       "017_full_report_personnel.sql",
+      "018_clinical_anamnesis.sql",
     ]);
+    const m018 = readFileSync(`supabase/migrations/${after015[2]}`, "utf8").replace(/--.*$/gm, "");
+    expect(m018).toMatch(/create table public\.clinical_anamnesis/i);
+    expect(m018).toMatch(/alter table public\.clinical_anamnesis force row level security/i);
+    expect(m018).not.toMatch(/\b(?:workers|evaluation_answers|evaluation_results|evaluation_assignments|evaluation_campaigns|scoring_version)\b/i);
+    for (const match of m018.matchAll(/(?:create table|alter table|on table|create index \w+ on)\s+public\.(\w+)/gi)) {
+      expect(match[1]).toBe("clinical_anamnesis");
+    }
     const m016 = readFileSync(`supabase/migrations/${after015[0]}`, "utf8").replace(/--.*$/gm, "");
     expect(m016).not.toMatch(/\b(insert\s+into|update\s+public\.|delete\s+from|alter\s+table|truncate)\b/i);
     expect(m016).not.toMatch(/threshold|scoring_version\s*=|guia_iii_manifest/i);

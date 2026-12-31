@@ -1,5 +1,4 @@
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { clinicalConfig, tokenHash } from "@/lib/clinical/server";
+import { clinicalPublicAccess, tokenHash } from "@/lib/clinical/server";
 import { TOKEN, submissionSchema, FORM_VERSION, CONSENT_TEXT, DISCLAIMER } from "@/lib/clinical/anamnesis";
 import { jsonOk, jsonError, newRequestId, isAllowedOrigin, deriveRateLimitKey, readJsonBody } from "@/lib/nom035/server/api-helpers";
 import { consumeRateLimit } from "@/lib/nom035/server/public-rate-limit";
@@ -7,14 +6,14 @@ export const runtime="nodejs";
 export async function POST(req: Request) {
   const id=newRequestId();
   if (!isAllowedOrigin(req)) return jsonError("forbidden_origin",id);
-  const cfg=clinicalConfig();
-  if (!cfg) return jsonError("not_found",id);
   try {
+    const access=clinicalPublicAccess();
+    if (!access) return jsonError("not_found",id);
+    const {config:cfg,db}=access;
     const rate=await consumeRateLimit({rawKey:deriveRateLimitKey(req),action:"clinical_anamnesis",limit:25,windowSeconds:600});
     if (!rate.allowed) return jsonError("rate_limited",id,{"Retry-After":String(rate.retryAfter)});
     const body=await readJsonBody(req);
     if (!body.ok) return jsonError(body.code,id);
-    const db=createSupabaseAdminClient();
     if (body.value.action==="check") {
       const t=body.value.token;
       if (typeof t!=="string"||!TOKEN.test(t)) return jsonError("not_found",id);
