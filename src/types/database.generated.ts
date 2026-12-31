@@ -248,6 +248,66 @@ export type Database = {
         }
         Relationships: []
       }
+      clinical_anamnesis: {
+        Row: {
+          answers: Json | null
+          clinician_notes: Json
+          consent_at: string | null
+          consent_text: string | null
+          consent_version: string | null
+          created_at: string
+          disclaimer_text: string | null
+          expires_at: string
+          form_version: string
+          id: string
+          notice_url: string | null
+          owner_id: string
+          patient_name: string | null
+          reviewed_at: string | null
+          revoked_at: string | null
+          submitted_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          answers?: Json | null
+          clinician_notes?: Json
+          consent_at?: string | null
+          consent_text?: string | null
+          consent_version?: string | null
+          created_at?: string
+          disclaimer_text?: string | null
+          expires_at: string
+          form_version: string
+          id?: string
+          notice_url?: string | null
+          owner_id: string
+          patient_name?: string | null
+          reviewed_at?: string | null
+          revoked_at?: string | null
+          submitted_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          answers?: Json | null
+          clinician_notes?: Json
+          consent_at?: string | null
+          consent_text?: string | null
+          consent_version?: string | null
+          created_at?: string
+          disclaimer_text?: string | null
+          expires_at?: string
+          form_version?: string
+          id?: string
+          notice_url?: string | null
+          owner_id?: string
+          patient_name?: string | null
+          reviewed_at?: string | null
+          revoked_at?: string | null
+          submitted_at?: string | null
+          token_hash?: string
+        }
+        Relationships: []
+      }
       company_settings: {
         Row: {
           actividad_principal: string | null

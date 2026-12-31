@@ -1,0 +1,2 @@
+-- SQL canónico: supabase/migrations/018_clinical_anamnesis.sql
+-- No aplicar dos veces. No habilitar datos reales sin las condiciones de CLINICAL_ANAMNESIS.md.

@@ -5,6 +5,7 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { AdminLocalBanner } from "@/components/admin/admin-local-banner";
 import { LegacyLocalDataNotice } from "@/components/admin/legacy-local-data-notice";
 import { requireAdminAuth } from "@/lib/nom035/server/require-admin-auth";
+import { clinicalMenuVisible } from "@/lib/clinical/server";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const h = await headers();
@@ -30,7 +31,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div className="min-h-screen bg-slate-50">
       <AdminLocalBanner />
       {showChrome ? (
-        <AdminNav nombre={ctx.nombre} role={ctx.role} permissions={ctx.permissions} />
+        <AdminNav nombre={ctx.nombre} role={ctx.role} permissions={ctx.permissions} showClinical={clinicalMenuVisible(ctx)} />
       ) : null}
       <main className="mx-auto max-w-6xl px-4 py-6 text-slate-800">
         {showChrome ? <LegacyLocalDataNotice /> : null}

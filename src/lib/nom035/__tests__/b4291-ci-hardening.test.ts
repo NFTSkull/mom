@@ -14,8 +14,8 @@ const SIG8 = "public.admin_list_results(uuid, uuid, text, text, text, integer, i
 
 describe("B4.29.1 CI verde: dependencias y admin_list_results", () => {
   it("Next en parche seguro de la serie 16; React sin cambios", () => {
-    expect(pkg.dependencies.next).toBe("16.3.8");
-    expect(pkg.devDependencies["eslint-config-next"]).toBe("16.3.8");
+    expect(pkg.dependencies.next).toBe("16.5.3");
+    expect(pkg.devDependencies["eslint-config-next"]).toBe("16.5.3");
     expect(pkg.dependencies.react).toBe("19.2.4");
     expect(pkg.dependencies["react-dom"]).toBe("19.2.4");
   });
@@ -29,6 +29,9 @@ describe("B4.29.1 CI verde: dependencias y admin_list_results", () => {
   it("overrides de transitivas vulnerables", () => {
     expect(pkg.overrides["brace-expansion"]).toBe("5.0.12");
     expect(pkg.overrides["source-map-js"]).toBe("1.2.2");
+    expect(pkg.overrides["cross-spawn"]).toBe("7.1.2");
+    expect(pkg.overrides["unzipper"]).toBe("0.12.5");
+    expect(pkg.overrides["js-yaml"]).toBe("4.3.3");
     expect(pkg.overrides["@next/eslint-plugin-next"]).toEqual({
       "fast-glob": "npm:tinyglobby@0.2.17",
     });
