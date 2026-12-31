@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { clinicalAccess, clinicalIdentityAccess, clinicalFeatureEnabled, clinicalSetupStatus } from "@/lib/clinical/server";
-import SetupForm from "./setup-form";
 import { SECTIONS, NOTES } from "@/lib/clinical/anamnesis";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +19,7 @@ function EmptyClinicalPreview({ forms, notices, enabled }: { forms: boolean; not
         </div>
       </header>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-4">
-        <h2 className="text-xl font-semibold">Configuración inicial</h2>
+        <h2 className="text-xl font-semibold">Estado de la bandeja</h2>
         {!forms || !notices ? (
           <div role="status" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
             <p className="font-semibold">Instalación de base de datos pendiente</p>
@@ -28,7 +27,7 @@ function EmptyClinicalPreview({ forms, notices, enabled }: { forms: boolean; not
             <p className="mt-2">Ejecuta una sola vez el SQL de instalación del módulo en el proyecto NOM-035 y recarga esta página.</p>
             <a className="mt-3 inline-block font-semibold underline" href="https://github.com/NFTSkull/mom/blob/release/nom035-staging-rc1/docs/activar-bandeja-clinica.sql" target="_blank" rel="noreferrer">Abrir SQL de instalación</a>
           </div>
-        ) : !enabled ? <p className="text-sm text-slate-600">El despliegue aún no permite la activación.</p> : <SetupForm />}
+        ) : !enabled ? <p className="text-sm text-slate-600">El despliegue aún no permite la activación.</p> : <p role="status" className="text-sm text-slate-600">No se pudo conectar a la recepción clínica. Recarga la página o verifica el estado del servicio.</p>}
       </section>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {["Total", "Pendientes", "Recibidas", "Revisadas"].map(label => (
@@ -40,7 +39,7 @@ function EmptyClinicalPreview({ forms, notices, enabled }: { forms: boolean; not
       </div>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
         <h2 className="text-xl font-semibold">Invitaciones y respuestas</h2>
-        <p className="mt-2 text-sm text-slate-600">Aquí aparecerán los enlaces individuales y las fichas recibidas al activar la operación clínica.</p>
+        <p className="mt-2 text-sm text-slate-600">Aquí aparecerán los enlaces individuales y las fichas recibidas cuando esté disponible el servicio clínico.</p>
         <button disabled className="mt-4 rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white opacity-50">+ Crear enlace individual</button>
       </section>
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">

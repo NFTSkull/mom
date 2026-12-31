@@ -12,6 +12,7 @@ export function clinicianOwnerId() {
 export function clinicalFeatureEnabled() {
   return process.env.ANAMNESIS_ENABLED === "true";
 }
+const BUILTIN_NOTICE_ID = "informacion-v1";
 export type NoticeRecord = { id: string; responsible_name: string; professional_address: string; contact_channel: string; created_at: string };
 type ClinicalConfig = { ownerId: string; ids: string[]; noticeUrl: string; noticeVersion: string };
 
@@ -29,16 +30,26 @@ export async function clinicalConfig(): Promise<ClinicalConfig | null> {
     }
     const db = createSupabaseAdminClient();
     const { data, error } = await db.from("clinical_notice_versions").select("id").eq("owner_id", ownerId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
-    if (error || !data?.id) return null;
-    const url = new URL("/cuestionarios/anamnesis/aviso/" + encodeURIComponent(data.id), getPublicSupabaseEnv().appUrl);
+    if (error) return null;
+    const noticeId = data?.id ?? BUILTIN_NOTICE_ID;
+    const url = new URL("/cuestionarios/anamnesis/aviso/" + encodeURIComponent(noticeId), getPublicSupabaseEnv().appUrl);
     if (url.protocol !== "https:" && process.env.NODE_ENV === "production") return null;
-    return { ownerId, ids: [ownerId], noticeUrl: url.href, noticeVersion: "interno-" + data.id };
+    return { ownerId, ids: [ownerId], noticeUrl: url.href, noticeVersion: "interno-" + noticeId };
   } catch { return null; }
 }
 
 export async function clinicalNoticeById(id: string): Promise<NoticeRecord | null> {
   const ownerId = clinicianOwnerId();
-  if (!clinicalFeatureEnabled() || !ownerId || !parseClinicalOwner(id)) return null;
+  if (!clinicalFeatureEnabled() || !ownerId) return null;
+  // The built-in information remains readable for prior consent versions.
+  if (id === BUILTIN_NOTICE_ID) return {
+    id: BUILTIN_NOTICE_ID,
+    responsible_name: "María Estrella",
+    professional_address: "",
+    contact_channel: "Contacta directamente a María Estrella por el mismo medio por el que recibiste tu invitación individual.",
+    created_at: "2026-12-31T00:00:00-06:00",
+  };
+  if (!parseClinicalOwner(id)) return null;
   try {
     const { data, error } = await createSupabaseAdminClient().from("clinical_notice_versions")
       .select("id,responsible_name,professional_address,contact_channel,created_at")
@@ -93,6 +104,6 @@ export async function clinicalAccess() {
   if (!identity.ok) return identity;
   const config = await clinicalConfig();
   if (!config || identity.owner !== config.ownerId)
-    return {ok:false as const,status:503,message:"Completa la configuración inicial para recibir fichas."};
+    return {ok:false as const,status:503,message:"La recepción clínica no está disponible. Comprueba el estado del servicio y recarga."};
   return { ...identity, config };
 }

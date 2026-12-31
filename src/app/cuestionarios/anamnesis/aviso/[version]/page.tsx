@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ version: stri
         </header>
         <section><h2 className="font-semibold">Responsable</h2>
           <p className="mt-2 text-sm whitespace-pre-wrap break-words">{notice.responsible_name}</p>
-          <p className="text-sm whitespace-pre-wrap break-words">{notice.professional_address}</p>
+          {notice.professional_address && <p className="text-sm whitespace-pre-wrap break-words">{notice.professional_address}</p>}
         </section>
         <section><h2 className="font-semibold">Información y finalidad</h2>
           <p className="mt-2 text-sm">La ficha recopila datos de identificación, datos de contacto opcionales y datos sensibles sobre salud, antecedentes, entorno familiar y motivo de consulta que decidas compartir. Se utilizan exclusivamente para preparar la entrevista inicial, comprender tu situación y apoyar el seguimiento de la consulta. No se utilizan para evaluar trabajadores ni para publicidad.</p>
