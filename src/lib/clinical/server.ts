@@ -1,48 +1,98 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getPublicSupabaseEnv } from "@/lib/env";
 import { requireAdminAuth, getFreshAuthenticatedUser } from "@/lib/nom035/server/require-admin-auth";
 import type { AdminAuthContext } from "@/lib/nom035/server/auth-context";
 import { parseClinicalOwner, isClinicalOwner, mayReadClinical } from "./access-policy";
 
-export function clinicalConfig() {
-  if (process.env.ANAMNESIS_ENABLED !== "true") return null;
-  const ownerId = parseClinicalOwner(process.env.ANAMNESIS_CLINICIAN_IDS);
-  const noticeVersion=process.env.ANAMNESIS_PRIVACY_NOTICE_VERSION?.trim();
+export function clinicianOwnerId() {
+  return parseClinicalOwner(process.env.ANAMNESIS_CLINICIAN_IDS);
+}
+export function clinicalFeatureEnabled() {
+  return process.env.ANAMNESIS_ENABLED === "true";
+}
+export type NoticeRecord = { id: string; responsible_name: string; professional_address: string; contact_channel: string; created_at: string };
+type ClinicalConfig = { ownerId: string; ids: string[]; noticeUrl: string; noticeVersion: string };
+
+/** Read immutable published notice metadata, never responses or patient identifiers. */
+export async function clinicalConfig(): Promise<ClinicalConfig | null> {
+  const ownerId = clinicianOwnerId();
+  if (!clinicalFeatureEnabled() || !ownerId) return null;
   try {
-    const notice=new URL(process.env.ANAMNESIS_PRIVACY_NOTICE_URL ?? "");
-    if (notice.protocol!=="https:" || notice.username || notice.password || !ownerId || !noticeVersion || noticeVersion.length>100) return null;
-    return { ownerId, ids: [ownerId], noticeUrl:notice.href, noticeVersion };
+    const externalVersion = process.env.ANAMNESIS_PRIVACY_NOTICE_VERSION?.trim();
+    const externalUrl = process.env.ANAMNESIS_PRIVACY_NOTICE_URL;
+    if (externalVersion && externalUrl) {
+      const url = new URL(externalUrl);
+      if (url.protocol === "https:" && !url.username && !url.password && externalVersion.length <= 100)
+        return { ownerId, ids: [ownerId], noticeUrl: url.href, noticeVersion: externalVersion };
+    }
+    const db = createSupabaseAdminClient();
+    const { data, error } = await db.from("clinical_notice_versions").select("id").eq("owner_id", ownerId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+    if (error || !data?.id) return null;
+    const url = new URL("/cuestionarios/anamnesis/aviso/" + encodeURIComponent(data.id), getPublicSupabaseEnv().appUrl);
+    if (url.protocol !== "https:" && process.env.NODE_ENV === "production") return null;
+    return { ownerId, ids: [ownerId], noticeUrl: url.href, noticeVersion: "interno-" + data.id };
   } catch { return null; }
 }
-/** Server-only database access for invitation checks; callers must validate the token and owner. */
-export function clinicalPublicAccess() {
-  const config = clinicalConfig();
-  return config ? { config, db: createSupabaseAdminClient() } : null;
-}
-/** Preview authorization uses the same explicitly configured account ID as clinical access.
- * It never grants permission to create invitations or read clinical records.
- */
-export function clinicalPreviewVisible(ctx: AdminAuthContext) {
-  if (clinicalConfig()) return false;
-  const ownerId = parseClinicalOwner(process.env.ANAMNESIS_CLINICIAN_IDS);
-  return Boolean(ownerId && isClinicalOwner(ctx, ownerId));
+
+export async function clinicalNoticeById(id: string): Promise<NoticeRecord | null> {
+  const ownerId = clinicianOwnerId();
+  if (!clinicalFeatureEnabled() || !ownerId || !parseClinicalOwner(id)) return null;
+  try {
+    const { data, error } = await createSupabaseAdminClient().from("clinical_notice_versions")
+      .select("id,responsible_name,professional_address,contact_channel,created_at")
+      .eq("owner_id", ownerId).eq("id", id).maybeSingle();
+    return error || !data ? null : data as NoticeRecord;
+  } catch { return null; }
 }
 
+/** Server-only DB access for invitation checks. Callers still validate token and owner. */
+export async function clinicalPublicAccess() {
+  const config = await clinicalConfig();
+  return config ? { config, db: createSupabaseAdminClient() } : null;
+}
+
+/** Only the UUID configured for Estrella can see the menu; no API privilege is granted here. */
+export function clinicalPreviewVisible(ctx: AdminAuthContext) {
+  const ownerId = clinicianOwnerId();
+  return Boolean(ownerId && isClinicalOwner(ctx, ownerId));
+}
 export function clinicalMenuVisible(ctx: AdminAuthContext) {
-  const config = clinicalConfig();
-  return config ? isClinicalOwner(ctx, config.ownerId) : clinicalPreviewVisible(ctx);
+  return clinicalPreviewVisible(ctx);
 }
 export function tokenHash(token: string) { return createHash("sha256").update(token).digest("hex"); }
 export function newToken() { return randomBytes(32).toString("hex"); }
-export async function clinicalAccess() {
-  const config=clinicalConfig();
-  if (!config) return {ok:false as const, status:503, message:"Módulo clínico aún no habilitado."};
-  const auth=await requireAdminAuth();
+
+/** A fresh authenticated, authorized owner with AAL2 is required even for initial configuration. */
+export async function clinicalIdentityAccess() {
+  const ownerId = clinicianOwnerId();
+  if (!ownerId) return {ok:false as const,status:503,message:"Cuenta clínica no configurada."};
+  const auth = await requireAdminAuth();
   if (!auth.ok) return {ok:false as const,status:401,message:"Inicia sesión."};
-  const c=auth.ctx;
-  const user=await getFreshAuthenticatedUser();
-  if (!user || user.id!==c.userId || !isClinicalOwner(c, config.ownerId)) return {ok:false as const,status:403,message:"Acceso clínico no autorizado."};
-  if (!mayReadClinical(c, config.ownerId)) return {ok:false as const,status:403,message:"La información clínica requiere verificación en dos pasos."};
-  return {ok:true as const,owner:c.userId,db:createSupabaseAdminClient(),config};
+  const c = auth.ctx;
+  const user = await getFreshAuthenticatedUser();
+  if (!user || user.id !== c.userId || !isClinicalOwner(c, ownerId))
+    return {ok:false as const,status:403,message:"Acceso clínico no autorizado."};
+  if (!mayReadClinical(c, ownerId))
+    return {ok:false as const,status:403,message:"La información clínica requiere verificación en dos pasos."};
+  return {ok:true as const,owner:c.userId,db:createSupabaseAdminClient()};
+}
+
+/** Verifies both tables without selecting even one patient row. */
+export async function clinicalSetupStatus(db: ReturnType<typeof createSupabaseAdminClient>) {
+  const [forms, notices] = await Promise.all([
+    db.from("clinical_anamnesis").select("id").limit(0),
+    db.from("clinical_notice_versions").select("id").limit(0),
+  ]);
+  return { forms: !forms.error, notices: !notices.error };
+}
+
+export async function clinicalAccess() {
+  const identity = await clinicalIdentityAccess();
+  if (!identity.ok) return identity;
+  const config = await clinicalConfig();
+  if (!config || identity.owner !== config.ownerId)
+    return {ok:false as const,status:503,message:"Completa la configuración inicial para recibir fichas."};
+  return { ...identity, config };
 }
